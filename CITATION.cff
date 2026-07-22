@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Si usas este material, por favor cítalo de la siguiente manera."
+title: "Detective de fuentes APA 7 — Agencia de Verificación de Fuentes (AVF)"
+type: software
+authors:
+  - family-names: "Hernández Pardo"
+    given-names: "Blanca"
+abstract: >-
+  Herramienta interactiva de práctica en casa sobre citación y referenciación
+  en APA 7.ª edición, con 5 salas de 8 mecánicas y 5 casos cada una (200 casos
+  en total), desarrollada como material complementario del Tema 4 de la
+  asignatura Técnicas y estrategias de comunicación escrita en español.
+license: CC-BY-NC-ND-4.0
+repository-code: "https://github.com/blancahpardo/detective-de-fuentes-apa7"
+url: "https://blancahpardo.github.io/detective-de-fuentes-apa7/"
+keywords:
+  - APA 7
+  - citación
+  - referenciación
+  - escritura académica
+  - educación superior

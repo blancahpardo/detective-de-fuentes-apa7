@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AVF · Agencia de Verificación de Fuentes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --azul:#003B5C; --azul-osc:#00283F; --amarillo:#F4C542; --gris:#34484F;
+    --gris-claro:#F3F3F4; --blanco:#FFFFFF; --verde:#2E7D5B; --rojo:#B3261E;
+  }
+  *{box-sizing:border-box;}
+  html,body{ height:100%; }
+  body{ margin:0; font-family:Arial, Helvetica, sans-serif; background:var(--gris-claro); color:var(--gris); display:flex; flex-direction:column; min-height:100vh; }
+  em{ font-style:italic; }
+
+  /* ---------- screens: fixed, no unconditional per-id display rule ---------- */
+  .screen{ display:none; flex:1 0 auto; }
+  .screen.active{ display:block; }
+  #landing.active{ display:flex; }
+
+  /* ---------- landing ---------- */
+  #landing{ background:var(--azul-osc); color:var(--blanco); align-items:center; width:100%; }
+  .landing-inner{ max-width:820px; margin:0 auto; padding:6vh 6vw; position:relative; }
+  .kicker{ color:var(--amarillo); font-weight:700; letter-spacing:.08em; font-size:1rem; }
+  #landing h1{ font-size:clamp(2rem,5vw,3.2rem); margin:.3rem 0 1rem; }
+  #landing p{ font-size:1.15rem; line-height:1.6; color:#E7EDF0; max-width:700px; }
+  .btn{
+    margin-top:1.6rem; background:var(--amarillo); color:var(--azul-osc); border:none; border-radius:999px;
+    padding:1rem 2.2rem; font-size:1.1rem; font-weight:700; cursor:pointer; font-family:inherit;
+    box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  .btn.secondary{ background:transparent; border:2px solid rgba(255,255,255,.5); color:var(--blanco); box-shadow:none; margin-left:.7rem;}
+  .btn:disabled{ opacity:.45; cursor:not-allowed; box-shadow:none; }
+  .dots{ display:flex; gap:.5rem; margin-top:2.4rem; }
+  .dots span{ width:.7rem; height:.7rem; border-radius:50%; background:var(--amarillo); }
+
+  /* ---------- topbar ---------- */
+  header.top{ background:#00283F; color:var(--blanco); padding:.9rem 2rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; position:sticky; top:0; z-index:5;}
+  header.top .brand{ font-weight:700; cursor:pointer; background:none; border:none; color:var(--blanco); font-family:inherit; font-size:1rem; }
+  header.top .prog{ background:#0B2E22; font-family:"Courier New",monospace; color:#7CFFB2; padding:.35rem .8rem; border-radius:8px; font-size:.85rem; }
+  .backlink{ background:none; border:1px solid rgba(255,255,255,.4); color:var(--blanco); border-radius:999px; padding:.4rem 1rem; font-family:inherit; cursor:pointer; font-size:.88rem;}
+
+  /* ---------- menu ---------- */
+  #menuwrap{ max-width:1100px; margin:0 auto; padding:2rem 2rem 4rem; }
+  #menuwrap h2{ color:var(--azul); font-size:1.7rem; margin-bottom:.2rem; }
+  #menuwrap .lead{ color:var(--gris); max-width:760px; margin-bottom:1.6rem; line-height:1.5; }
+  .cardgrid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px,1fr)); gap:1.1rem; }
+  .expcard{
+    background:var(--blanco); border-radius:16px; padding:1.3rem; box-shadow:0 3px 14px rgba(0,0,0,.07);
+    cursor:pointer; transition:transform .12s; border-top:6px solid var(--azul);
+  }
+  .expcard:hover{ transform:translateY(-3px); }
+  .expcard .ico{ font-size:1.8rem; }
+  .expcard h3{ margin:.5rem 0 .2rem; color:var(--azul); font-size:1.08rem; }
+  .expcard p{ margin:0; font-size:.87rem; color:var(--gris); line-height:1.4; }
+  .expcard .meta{ margin-top:.7rem; font-size:.78rem; font-weight:700; color:#8A97A0; }
+  .expcard .meta b{ color:var(--verde); }
+  .expcard.full{ border-top-color:var(--verde); }
+
+  /* ---------- category content wrap ---------- */
+  .catwrap{ max-width:900px; margin:0 auto; padding:1.6rem 1.6rem 5rem; }
+  .catwrap h2{ color:var(--azul); font-size:1.5rem; margin:.2rem 0 .2rem; }
+  .catwrap .catlead{ color:var(--gris); margin-bottom:.6rem; line-height:1.5; font-size:.92rem;}
+  .casebar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; flex-wrap:wrap; gap:.6rem; }
+  .casebar .caseof{ font-weight:700; color:var(--azul); }
+  .casenav{ display:flex; gap:.5rem; }
+
+  .qcard{ background:var(--blanco); border-radius:14px; padding:1.2rem 1.3rem; margin-bottom:1.1rem; box-shadow:0 2px 10px rgba(0,0,0,.06); border-left:6px solid #B9C2C6; }
+  .qcard.done{ border-left-color: var(--verde); }
+  .qcard .qtext{ font-size:.98rem; line-height:1.5; margin-bottom:.5rem; }
+  .qcard .subtext{ font-size:.92rem; font-style:italic; color:var(--azul); margin-bottom:.85rem; }
+  .opt{
+    display:block; width:100%; text-align:left; background:var(--gris-claro); border:2px solid transparent; border-radius:10px;
+    padding:.6rem .8rem; margin-bottom:.5rem; font-family:inherit; font-size:.9rem; cursor:pointer; color:var(--gris);
+  }
+  .opt:hover{ border-color:#D8DEE1; }
+  .opt.right{ background:#E8F3EC; border-color:var(--verde); color:var(--verde); font-weight:700; }
+  .opt.wrong{ background:#FBEAEA; border-color:var(--rojo); color:var(--rojo); font-weight:700; }
+  .rationale{ margin-top:.6rem; font-size:.86rem; background:#EAF1F5; border-radius:8px; padding:.6rem .8rem; display:none; }
+  .rationale.show{ display:block; }
+
+  .pairwrap{ display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+  .pairopt{ background:var(--gris-claro); border:2px solid transparent; border-radius:10px; padding:.8rem; cursor:pointer; font-size:.92rem; text-align:center;}
+  .pairopt.right{ background:#E8F3EC; border-color:var(--verde); }
+  .pairopt.wrong{ background:#FBEAEA; border-color:var(--rojo); }
+
+  .infgrid{ display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+  .infcard{ background:var(--gris-claro); border:2px solid transparent; border-radius:10px; padding:.8rem; cursor:pointer; font-size:.86rem; text-align:center; }
+  .infcard.right{ background:#E8F3EC; border-color:var(--verde); }
+  .infcard.wrong{ background:#FBEAEA; border-color:var(--rojo); }
+
+  .evidence{ background:var(--azul-osc); color:#DCEFFA; border-radius:10px; padding:.9rem 1rem; font-family:"Courier New",monospace; font-size:.88rem; margin-bottom:.9rem; }
+
+  .dragwrap{ display:grid; gap:1rem; }
+  .dragcols{ display:grid; gap:.9rem; }
+  .dragcol{ background:var(--blanco); border-radius:12px; padding:.8rem; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  .dragcol h4{ margin:.1rem 0 .6rem; font-size:.9rem; color:var(--azul); }
+  .dropzone{ min-height:90px; border:2px dashed #D8DEE1; border-radius:8px; padding:.4rem; }
+  .dropzone.over{ background:#EAF1F5; border-color:var(--azul); }
+  .chip{ background:var(--gris-claro); border-left:4px solid #B9C2C6; border-radius:6px; padding:.45rem .6rem; margin-bottom:.4rem; font-size:.82rem; cursor:grab; }
+  .chip.ok{ border-left-color:var(--verde); background:#E8F3EC; }
+  .chip.bad{ border-left-color:var(--rojo); background:#FBEAEA; }
+
+  .matchwrap{ display:grid; grid-template-columns:1fr 1fr; gap:2rem; }
+  .matchcol .mitem{ background:var(--blanco); border:2px solid transparent; border-radius:10px; padding:.7rem .8rem; margin-bottom:.6rem; cursor:pointer; font-size:.88rem; box-shadow:0 2px 8px rgba(0,0,0,.05);}
+  .matchcol .mitem.sel{ border-color:var(--azul); }
+  .matchcol .mitem.linked{ background:#E8F3EC; border-color:var(--verde); cursor:default; }
+  .matchcol .mitem.badlink{ background:#FBEAEA; border-color:var(--rojo); }
+
+  .matrixcard{ background:var(--blanco); border-radius:12px; padding:1rem 1.2rem; box-shadow:0 2px 10px rgba(0,0,0,.06);}
+  .matrixcard .caso{ font-family:"Courier New",monospace; font-size:.86rem; background:var(--gris-claro); border-radius:8px; padding:.6rem .8rem; margin-bottom:.7rem;}
+  .matrixrow{ display:flex; align-items:center; gap:.6rem; padding:.35rem 0; font-size:.88rem; border-bottom:1px solid var(--gris-claro);}
+  .matrixrow input{ width:1.1rem; height:1.1rem; }
+  .matrixrow.ok-right{ color:var(--verde); font-weight:700; }
+  .matrixrow.ok-wrong{ color:var(--rojo); font-weight:700; }
+
+  .reorderline{ display:flex; flex-wrap:wrap; gap:.5rem; min-height:3.2rem; border:2px dashed #D8DEE1; border-radius:10px; padding:.6rem; margin-bottom:.7rem; }
+  .reorderline.over{ background:#EAF1F5; }
+  .piece{ background:var(--gris-claro); border-left:4px solid var(--azul); border-radius:6px; padding:.4rem .7rem; font-size:.82rem; cursor:grab; }
+  .piece.ok{ border-left-color:var(--verde); background:#E8F3EC; }
+  .piece.bad{ border-left-color:var(--rojo); background:#FBEAEA; }
+
+  .navbtn{ background:var(--azul); color:var(--blanco); border:none; border-radius:999px; padding:.55rem 1.3rem; font-family:inherit; font-weight:700; cursor:pointer; font-size:.88rem;}
+  .navbtn.alt{ background:var(--gris-claro); color:var(--gris); border:1px solid #D8DEE1; }
+  .navbtn:disabled{ opacity:.4; cursor:not-allowed; }
+  .toolbar{ display:flex; gap:.7rem; align-items:center; margin:.9rem 0 .2rem; flex-wrap:wrap;}
+  .roundtitle{ color:var(--azul); font-weight:700; margin:0 0 .6rem; font-size:1.05rem; }
+  .score{ font-weight:700; color:var(--azul); }
+
+  /* ---------- footer ---------- */
+  footer.appfoot{ flex-shrink:0; text-align:center; padding:.9rem 1rem; font-size:.76rem; color:#8A97A0; background:var(--gris-claro); border-top:1px solid #E2E6E8; }
+  #landing footer.appfoot{ background:transparent; border-top:1px solid rgba(255,255,255,.15); color:#8296A0; }
+
+  /* ---------- completion modal ---------- */
+  .modaloverlay{ position:fixed; inset:0; background:rgba(0,20,30,.72); display:none; align-items:center; justify-content:center; padding:3vh 4vw; z-index:20;}
+  .modaloverlay.active{ display:flex; }
+  .modalbox{ background:var(--blanco); border-radius:20px; max-width:560px; width:100%; padding:2.2rem; text-align:center; }
+  .modalbox h2{ color:var(--azul); margin:.2rem 0 .6rem; }
+  .modalbox p{ line-height:1.5; color:var(--gris); }
+  .modalbtns{ display:flex; gap:.8rem; justify-content:center; margin-top:1.4rem; flex-wrap:wrap; }
+  .badge-big{ font-size:3rem; }
+</style>
+</head>
+<body>
+
+<!-- ============ LANDING ============ -->
+<div class="screen active" id="landing">
+  <div class="landing-inner">
+    <div class="kicker">AGENCIA DE VERIFICACIÓN DE FUENTES · EXPEDIENTE DE INGRESO</div>
+    <h1>Bienvenido/a a la AVF</h1>
+    <p>Cada día llegan a esta oficina citas mal hechas, referencias incompletas y fuentes fantasma que alguien tiene que destapar antes de que acaben en un trabajo académico. A partir de hoy, ese trabajo es tuyo.</p>
+    <p>Tu misión: superar los 40 casos de cada sala de expedientes (8 actividades x 5 casos) y conseguir tu licencia de <b>verificador o verificadora de fuentes</b>. Hay 5 salas en total, cada una más exigente que la anterior. Todo lo que vas a encontrar aquí sale de las normas reales de APA 7.ª edición.</p>
+    <p style="color:#C9D6DD; font-size:1rem;">Puedes dejarlo a medias y volver otro día: tu progreso se guarda en este mismo ordenador.</p>
+    <button class="btn" id="btnEntrar">Entrar a la sala de expedientes →</button>
+    <div class="dots"><span></span><span></span><span></span></div>
+  </div>
+  <footer class="appfoot">© Dra. Blanca Hernández Pardo · Uso educativo · Todos los derechos reservados</footer>
+</div>
+
+<!-- ============ MENU ============ -->
+<div class="screen" id="menu">
+  <header class="top">
+    <button class="brand" id="btnBrandHome">AVF · Agencia de Verificación de Fuentes</button>
+    <div style="display:flex; gap:.6rem; align-items:center; flex-wrap:wrap;">
+      <div class="prog" id="salasprog">0 salas superadas</div>
+      <div class="prog" id="totalprog">0 / 40 resueltos</div>
+    </div>
+  </header>
+  <div id="menuwrap">
+    <h2 id="salaTitulo">Sala 1 de 5</h2>
+    <p class="lead">Ocho formas distintas de poner a prueba lo mismo: si sabes reconocer una cita o una referencia bien hecha en APA 7.ª edición. Resuelve los 40 casos de esta sala (5 por actividad) para conseguir tu certificado.</p>
+    <div class="cardgrid" id="cardgrid"></div>
+  </div>
+  <footer class="appfoot">© Dra. Blanca Hernández Pardo · Uso educativo · Todos los derechos reservados</footer>
+</div>
+
+<!-- ============ CATEGORY SCREEN (generic single-case) ============ -->
+<div class="screen" id="catscreen">
+  <header class="top">
+    <button class="backlink" id="btnBackMenu">← Expedientes</button>
+    <div class="prog" id="prog-activity"></div>
+  </header>
+  <div class="catwrap">
+    <h2 id="actTitulo"></h2>
+    <p class="catlead" id="actDesc"></p>
+    <div id="caseHost"></div>
+  </div>
+  <footer class="appfoot">© Dra. Blanca Hernández Pardo · Uso educativo · Todos los derechos reservados</footer>
+</div>
+
+<!-- ============ COMPLETION MODAL ============ -->
+<div class="modaloverlay" id="completeModal">
+  <div class="modalbox">
+    <div class="badge-big">🏅</div>
+    <h2 id="modalTitulo">¡Expediente cerrado!</h2>
+    <p id="modalTexto"></p>
+    <div class="modalbtns">
+      <button class="navbtn" id="btnCertificado">Descargar certificado (PDF)</button>
+      <button class="navbtn alt" id="btnNuevaSala">Abrir la siguiente sala →</button>
+    </div>
+  </div>
+</div>
+
+<script src="T4_AVF_salas_data.js"></script>
+<script>
+/* ================= UTILIDADES DE TEXTO ================= */
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+// Convierte *texto* en <em>texto</em> tras escapar el resto como HTML seguro.
+function renderRich(s){
+  if(s == null) return '';
+  const escaped = escapeHtml(String(s));
+  return escaped.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+function setRich(el, s){ el.innerHTML = renderRich(s); }
+
+/* ================= CONFIG DE ACTIVIDADES ================= */
+const ACT_DEFS = [
+  {id:"interrogatorios", ico:"🔍", nombre:"Interrogatorios", desc:"Selección múltiple: elige la versión correcta.", kind:"choice"},
+  {id:"gemelos", ico:"👥", nombre:"Gemelos sospechosos", desc:"Pares mínimos: ¿cuál de las dos es la real?", kind:"pair"},
+  {id:"escenas", ico:"🚨", nombre:"Escena del crimen", desc:"Detecta el error exacto en cada prueba.", kind:"choice-evidence"},
+  {id:"infiltrados", ico:"🕵️", nombre:"El infiltrado", desc:"Encuentra el intruso entre cuatro casos.", kind:"intruder"},
+  {id:"clasificacion", ico:"🗂️", nombre:"Archivar expedientes", desc:"Clasifica fichas por categorías, arrastrando.", kind:"sort"},
+  {id:"emparejar", ico:"🔗", nombre:"Fichas cruzadas", desc:"Empareja cada concepto con su ejemplo.", kind:"match"},
+  {id:"matrices", ico:"🖥️", nombre:"Panel de control", desc:"Marca en una matriz qué normas cumple cada caso.", kind:"matrix"},
+  {id:"reconstrucciones", ico:"🧩", nombre:"Reconstrucción", desc:"Ordena las piezas de una referencia.", kind:"reorder"},
+];
+const RANGOS = ["Investigador/a en prácticas","Verificador/a junior","Verificador/a de fuentes","Verificador/a senior","Agente jefe de la AVF"];
+
+/* ================= ESTADO / PROGRESO ================= */
+const STORE_KEY = "avf_progreso_v2";
+function defaultState(){
+  return { salaActual:0, salasSuperadas:0, salas: SALAS.map(()=> {
+      const o = {};
+      ACT_DEFS.forEach(a => o[a.id] = [false,false,false,false,false]);
+      return o;
+    })
+  };
+}
+function loadState(){
+  try{
+    const raw = window.localStorage.getItem(STORE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    if(!parsed || !parsed.salas || parsed.salas.length !== SALAS.length) return defaultState();
+    return parsed;
+  }catch(e){ return defaultState(); }
+}
+function saveState(){ try{ window.localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){ /* progreso no persistente en este navegador */ } }
+var state = loadState();
+
+function markDone(actId, caseIdx){
+  state.salas[state.salaActual][actId][caseIdx] = true;
+  saveState();
+  updateProgressUI();
+  checkSalaComplete();
+}
+function isDone(actId, caseIdx){ return !!state.salas[state.salaActual][actId][caseIdx]; }
+function countDoneAct(actId){ return state.salas[state.salaActual][actId].filter(Boolean).length; }
+function countDoneSala(){
+  return ACT_DEFS.reduce((a,d)=> a + countDoneAct(d.id), 0);
+}
+function totalSala(){ return ACT_DEFS.length * 5; }
+
+function updateProgressUI(){
+  const done = countDoneSala(), total = totalSala();
+  const tp = document.getElementById('totalprog'); if(tp) tp.textContent = `${done} / ${total} resueltos`;
+  const sp = document.getElementById('salasprog'); if(sp) sp.textContent = `${state.salasSuperadas} sala${state.salasSuperadas===1?'':'s'} superada${state.salasSuperadas===1?'':'s'}`;
+  const st = document.getElementById('salaTitulo'); if(st) st.textContent = `Sala ${state.salaActual+1} de ${SALAS.length} · ${RANGOS[state.salaActual]}`;
+  const pa = document.getElementById('prog-activity');
+  if(pa && currentAct) pa.textContent = `${countDoneAct(currentAct)} / 5 resueltos`;
+}
+
+let salaJustCompleted = false;
+function checkSalaComplete(){
+  if(countDoneSala() === totalSala() && !salaJustCompleted){
+    salaJustCompleted = true;
+    state.salasSuperadas = Math.max(state.salasSuperadas, state.salaActual+1);
+    saveState();
+    openCompletionModal();
+  }
+}
+
+/* ================= NAVEGACIÓN ================= */
+var currentAct = null, currentCase = 0;
+
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo && window.scrollTo(0,0);
+  updateProgressUI();
+}
+function goMenu(){ goTo('menu'); renderMenu(); }
+function openCat(id){
+  currentAct = id; currentCase = firstUnfinishedCase(id);
+  goTo('catscreen');
+  renderCaseScreen();
+}
+function firstUnfinishedCase(actId){
+  const arr = state.salas[state.salaActual][actId];
+  const idx = arr.findIndex(v=>!v);
+  return idx === -1 ? 0 : idx;
+}
+
+function renderMenu(){
+  const grid = document.getElementById('cardgrid');
+  grid.innerHTML = '';
+  ACT_DEFS.forEach(e=>{
+    const d = countDoneAct(e.id);
+    const card = document.createElement('div');
+    card.className = 'expcard' + (d===5 ? ' full':'');
+    card.innerHTML = `<div class="ico">${e.ico}</div><h3>${e.nombre}</h3><p>${e.desc}</p><div class="meta"><b>${d}</b> / 5 resueltos</div>`;
+    card.onclick = ()=> openCat(e.id);
+    grid.appendChild(card);
+  });
+  updateProgressUI();
+}
+
+/* ================= RENDER DE CASO (uno por pantalla) ================= */
+function renderCaseScreen(){
+  const def = ACT_DEFS.find(a=>a.id===currentAct);
+  document.getElementById('actTitulo').textContent = def.ico + ' ' + def.nombre;
+  document.getElementById('actDesc').textContent = def.desc;
+  const host = document.getElementById('caseHost');
+  host.innerHTML = '';
+
+  const bar = document.createElement('div');
+  bar.className = 'casebar';
+  bar.innerHTML = `<div class="caseof">Caso ${currentCase+1} de 5</div>
+    <div class="casenav">
+      <button class="navbtn alt" id="prevCase" ${currentCase===0?'disabled':''}>‹ Anterior</button>
+      <button class="navbtn" id="nextCase" ${currentCase===4?'disabled':''}>Siguiente caso ›</button>
+    </div>`;
+  host.appendChild(bar);
+
+  const area = document.createElement('div');
+  area.id = 'caseArea';
+  host.appendChild(area);
+
+  bar.querySelector('#prevCase').onclick = ()=>{ if(currentCase>0){ currentCase--; renderCaseScreen(); } };
+  bar.querySelector('#nextCase').onclick = ()=>{ if(currentCase<4){ currentCase++; renderCaseScreen(); } };
+
+  const RENDERERS = {
+    choice: renderChoice, "choice-evidence": renderChoiceEvidence, pair: renderPair,
+    intruder: renderIntruder, sort: renderSort, match: renderMatch, matrix: renderMatrix, reorder: renderReorder,
+  };
+  RENDERERS[def.kind](area, SALAS[state.salaActual][currentAct][currentCase]);
+  updateProgressUI();
+}
+
+/* ---- choice (interrogatorios) ---- */
+function renderChoice(area, item){
+  const done = isDone('interrogatorios', currentCase);
+  const card = document.createElement('div');
+  card.className = 'qcard' + (done?' done':'');
+  const qd = document.createElement('div'); qd.className='qtext'; setRich(qd, item.q); card.appendChild(qd);
+  const rat = document.createElement('div'); rat.className='rationale';
+  item.o.forEach((opt,oi)=>{
+    const b = document.createElement('button'); b.className='opt'; setRich(b, opt.x);
+    b.onclick = ()=>{
+      [...card.querySelectorAll('.opt')].forEach((btn,bi)=>{
+        btn.disabled = true;
+        if(item.o[bi].c) btn.classList.add('right'); else if(bi===oi) btn.classList.add('wrong');
+      });
+      setRich(rat, opt.r); rat.classList.add('show');
+      markDone('interrogatorios', currentCase); card.classList.add('done');
+    };
+    card.appendChild(b);
+  });
+  card.appendChild(rat);
+  area.appendChild(card);
+}
+
+/* ---- choice-evidence (escena del crimen) ---- */
+function renderChoiceEvidence(area, item){
+  const done = isDone('escenas', currentCase);
+  const card = document.createElement('div');
+  card.className = 'qcard' + (done?' done':'');
+  const qd = document.createElement('div'); qd.className='qtext'; qd.textContent = '¿Qué ha fallado aquí?'; card.appendChild(qd);
+  const ev = document.createElement('div'); ev.className='evidence'; setRich(ev, item.txt); card.appendChild(ev);
+  const rat = document.createElement('div'); rat.className='rationale';
+  item.o.forEach((opt,oi)=>{
+    const b = document.createElement('button'); b.className='opt'; setRich(b, opt.x);
+    b.onclick = ()=>{
+      [...card.querySelectorAll('.opt')].forEach((btn,bi)=>{
+        btn.disabled = true;
+        if(item.o[bi].c) btn.classList.add('right'); else if(bi===oi) btn.classList.add('wrong');
+      });
+      setRich(rat, opt.r); rat.classList.add('show');
+      markDone('escenas', currentCase); card.classList.add('done');
+    };
+    card.appendChild(b);
+  });
+  card.appendChild(rat);
+  area.appendChild(card);
+}
+
+/* ---- pair (gemelos) ---- */
+function renderPair(area, item){
+  const done = isDone('gemelos', currentCase);
+  const card = document.createElement('div');
+  card.className = 'qcard' + (done?' done':'');
+  const qd = document.createElement('div'); qd.className='qtext'; qd.textContent = '¿Cuál de las dos versiones es la correcta?'; card.appendChild(qd);
+  const pw = document.createElement('div'); pw.className='pairwrap';
+  const bA = document.createElement('button'); bA.className='pairopt';
+  const spanA = document.createElement('span'); spanA.textContent = 'A. '; bA.appendChild(spanA);
+  const emA = document.createElement('span'); setRich(emA, item.a); bA.appendChild(emA);
+  const bB = document.createElement('button'); bB.className='pairopt';
+  const spanB = document.createElement('span'); spanB.textContent = 'B. '; bB.appendChild(spanB);
+  const emB = document.createElement('span'); setRich(emB, item.b); bB.appendChild(emB);
+  pw.append(bA,bB); card.appendChild(pw);
+  const rat = document.createElement('div'); rat.className='rationale';
+  function choose(letter, btn){
+    [bA,bB].forEach((b2,i)=>{
+      b2.disabled = true;
+      const l = i===0?'a':'b';
+      if(l === item.c) b2.classList.add('right'); else if(b2===btn) b2.classList.add('wrong');
+    });
+    setRich(rat, item.r); rat.classList.add('show');
+    markDone('gemelos', currentCase); card.classList.add('done');
+  }
+  bA.onclick = ()=>choose('a', bA); bB.onclick = ()=>choose('b', bB);
+  card.appendChild(rat);
+  area.appendChild(card);
+}
+
+/* ---- intruder (el infiltrado) ---- */
+function renderIntruder(area, item){
+  const done = isDone('infiltrados', currentCase);
+  const card = document.createElement('div');
+  card.className = 'qcard' + (done?' done':'');
+  const qd = document.createElement('div'); qd.className='qtext'; qd.textContent = '¿Cuál de estos cuatro es el infiltrado?'; card.appendChild(qd);
+  const sub = document.createElement('div'); sub.className='subtext'; setRich(sub, item.contexto); card.appendChild(sub);
+  const grid = document.createElement('div'); grid.className='infgrid';
+  item.cards.forEach((txt,ci)=>{
+    const b = document.createElement('button'); b.className='infcard'; setRich(b, txt);
+    b.onclick = ()=>{
+      [...grid.children].forEach((btn,bi)=>{
+        btn.disabled = true;
+        if(bi === item.intruso) btn.classList.add('right'); else if(bi===ci) btn.classList.add('wrong');
+      });
+      setRich(rat, item.r); rat.classList.add('show');
+      markDone('infiltrados', currentCase); card.classList.add('done');
+    };
+    grid.appendChild(b);
+  });
+  card.appendChild(grid);
+  const rat = document.createElement('div'); rat.className='rationale'; card.appendChild(rat);
+  area.appendChild(card);
+}
+
+/* ---- sort (archivar expedientes) ---- */
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+let draggedChip = null;
+function renderSort(area, ronda){
+  const done = isDone('clasificacion', currentCase);
+  const wrap = document.createElement('div'); wrap.className='dragwrap';
+  const title = document.createElement('div'); title.className='roundtitle'; setRich(title, ronda.titulo); wrap.appendChild(title);
+
+  const cols = document.createElement('div'); cols.className='dragcols';
+  cols.style.display='grid'; cols.style.gridTemplateColumns = `1.1fr repeat(${ronda.categorias.length}, 1fr)`;
+  const poolCol = document.createElement('div'); poolCol.className='dragcol';
+  poolCol.innerHTML = `<h4>Fichas sueltas</h4><div class="dropzone" id="pool-x"></div>`;
+  cols.appendChild(poolCol);
+  ronda.categorias.forEach((cat,cidx)=>{
+    const col = document.createElement('div'); col.className='dragcol';
+    const h4 = document.createElement('h4'); setRich(h4, cat);
+    const dz = document.createElement('div'); dz.className='dropzone'; dz.id = 'cat-x-'+cidx; dz.dataset.cat = cat;
+    col.append(h4, dz); cols.appendChild(col);
+  });
+  wrap.appendChild(cols);
+
+  const bar = document.createElement('div'); bar.className='toolbar';
+  const checkBtn = document.createElement('button'); checkBtn.className='navbtn'; checkBtn.textContent='Comprobar ronda';
+  const resetBtn = document.createElement('button'); resetBtn.className='navbtn alt'; resetBtn.textContent='Reiniciar ronda';
+  const scoreSpan = document.createElement('span'); scoreSpan.className='score';
+  bar.append(checkBtn, resetBtn, scoreSpan); wrap.appendChild(bar);
+  area.appendChild(wrap);
+  if(done){ scoreSpan.textContent = `${ronda.items.length} / ${ronda.items.length} bien archivadas (completado)`; }
+
+  function makeChip(it, itemIdx){
+    const el = document.createElement('div'); el.className='chip'; el.draggable=true; el.dataset.idx = itemIdx;
+    setRich(el, it.t);
+    el.addEventListener('dragstart', ()=>{ draggedChip=el; setTimeout(()=>el.style.opacity='.35',0); });
+    el.addEventListener('dragend', ()=>{ el.style.opacity='1'; });
+    return el;
+  }
+  const pool = wrap.querySelector('#pool-x');
+  shuffle(ronda.items.map((it,i)=>({it,i}))).forEach(({it,i})=> pool.appendChild(makeChip(it,i)));
+  const zones = [pool, ...ronda.categorias.map((c,ci)=> wrap.querySelector('#cat-x-'+ci))];
+  zones.forEach(z=>{
+    z.addEventListener('dragover', e=>{ e.preventDefault(); z.classList.add('over'); if(draggedChip) z.appendChild(draggedChip); });
+    z.addEventListener('dragleave', ()=> z.classList.remove('over'));
+    z.addEventListener('drop', e=>{ e.preventDefault(); z.classList.remove('over'); });
+  });
+  checkBtn.onclick = ()=>{
+    let ok=0;
+    ronda.categorias.forEach((cat,ci)=>{
+      const zone = wrap.querySelector('#cat-x-'+ci);
+      [...zone.children].forEach(chip=>{
+        const it = ronda.items[chip.dataset.idx];
+        const good = it.cat === cat;
+        chip.classList.remove('ok','bad'); chip.classList.add(good?'ok':'bad');
+        if(good) ok++;
+      });
+    });
+    scoreSpan.textContent = `${ok} / ${ronda.items.length} bien archivadas`;
+    if(ok === ronda.items.length) markDone('clasificacion', currentCase);
+  };
+  resetBtn.onclick = ()=>{
+    pool.innerHTML=''; ronda.categorias.forEach((c,ci)=> wrap.querySelector('#cat-x-'+ci).innerHTML='');
+    shuffle(ronda.items.map((it,i)=>({it,i}))).forEach(({it,i})=> pool.appendChild(makeChip(it,i)));
+    scoreSpan.textContent='';
+  };
+}
+
+/* ---- match (fichas cruzadas) ---- */
+function renderMatch(area, ronda){
+  const done = isDone('emparejar', currentCase);
+  const wrap = document.createElement('div');
+  const title = document.createElement('div'); title.className='roundtitle'; setRich(title, ronda.titulo); wrap.appendChild(title);
+  const mw = document.createElement('div'); mw.className='matchwrap';
+  const colL = document.createElement('div'); colL.className='matchcol';
+  const colR = document.createElement('div'); colR.className='matchcol';
+  mw.append(colL,colR); wrap.appendChild(mw);
+  const scoreP = document.createElement('div'); scoreP.className='score'; scoreP.style.marginTop='.6rem'; wrap.appendChild(scoreP);
+  area.appendChild(wrap);
+
+  const left = ronda.pares.map((p,i)=>({txt:p.concepto,i}));
+  const right = shuffle(ronda.pares.map((p,i)=>({txt:p.ejemplo,i})));
+  let selectedLeft = null, linked = 0;
+  if(done){ left.forEach(l=>l.done=true); right.forEach(r=>r.done=true); linked = ronda.pares.length; }
+
+  function draw(){
+    colL.innerHTML=''; colR.innerHTML='';
+    left.forEach(item=>{
+      const el=document.createElement('div'); el.className='mitem'+(item.done?' linked':''); setRich(el, item.txt);
+      if(!item.done) el.onclick = ()=>{ [...colL.children].forEach(c=>c.classList.remove('sel')); el.classList.add('sel'); selectedLeft=item; };
+      colL.appendChild(el);
+    });
+    right.forEach(item=>{
+      const el=document.createElement('div'); el.className='mitem'+(item.done?' linked':''); setRich(el, item.txt);
+      if(!item.done) el.onclick = ()=>{
+        if(!selectedLeft) return;
+        if(selectedLeft.i === item.i){
+          selectedLeft.done=true; item.done=true; linked++;
+          scoreP.textContent = `${linked} / ${ronda.pares.length} fichas emparejadas`;
+          if(linked === ronda.pares.length) markDone('emparejar', currentCase);
+          selectedLeft=null; draw();
+        } else { el.classList.add('badlink'); setTimeout(()=>el.classList.remove('badlink'),500); }
+      };
+      colR.appendChild(el);
+    });
+  }
+  draw();
+  if(done) scoreP.textContent = `${ronda.pares.length} / ${ronda.pares.length} fichas emparejadas (completado)`;
+}
+
+/* ---- matrix (panel de control) ---- */
+function renderMatrix(area, m){
+  const done = isDone('matrices', currentCase);
+  const card = document.createElement('div'); card.className='matrixcard';
+  const qd = document.createElement('div'); qd.className='qtext'; qd.textContent = 'Marca qué casillas cumple este caso y comprueba.'; card.appendChild(qd);
+  const caso = document.createElement('div'); caso.className='caso'; setRich(caso, m.caso); card.appendChild(caso);
+  m.criterios.forEach((cr,ci)=>{
+    const row = document.createElement('label'); row.className='matrixrow';
+    const cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.ci=ci;
+    const span = document.createElement('span'); setRich(span, cr.c);
+    row.append(cb, span); card.appendChild(row);
+  });
+  const bar = document.createElement('div'); bar.className='toolbar';
+  const checkBtn = document.createElement('button'); checkBtn.className='navbtn'; checkBtn.textContent='Comprobar'; checkBtn.disabled = true;
+  const scoreSpan = document.createElement('span'); scoreSpan.className='score';
+  bar.append(checkBtn, scoreSpan); card.appendChild(bar);
+  area.appendChild(card);
+
+  card.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      const anyChecked = [...card.querySelectorAll('input[type=checkbox]')].some(x=>x.checked);
+      checkBtn.disabled = !anyChecked;
+    });
+  });
+  checkBtn.onclick = ()=>{
+    let ok=0;
+    card.querySelectorAll('.matrixrow').forEach((row,ci)=>{
+      const cb = row.querySelector('input');
+      const correct = m.criterios[ci].ok === cb.checked;
+      row.classList.remove('ok-right','ok-wrong'); row.classList.add(correct?'ok-right':'ok-wrong');
+      if(correct) ok++;
+    });
+    scoreSpan.textContent = `${ok} / ${m.criterios.length} correctas`;
+    if(ok === m.criterios.length){ markDone('matrices', currentCase); card.classList.add('done'); }
+  };
+  if(done) scoreSpan.textContent = `${m.criterios.length} / ${m.criterios.length} correctas (completado)`;
+}
+
+/* ---- reorder (reconstrucción) ---- */
+function renderReorder(area, rec){
+  const done = isDone('reconstrucciones', currentCase);
+  const card = document.createElement('div'); card.className='qcard'+(done?' done':'');
+  const qd = document.createElement('div'); qd.className='qtext';
+  const strong = document.createElement('b'); setRich(strong, rec.tipo + '. ');
+  qd.appendChild(strong);
+  qd.appendChild(document.createTextNode('Arrastra las piezas hasta dejarlas en el orden correcto.'));
+  card.appendChild(qd);
+  const line = document.createElement('div'); line.className='reorderline'; card.appendChild(line);
+  const bar = document.createElement('div'); bar.className='toolbar';
+  const checkBtn = document.createElement('button'); checkBtn.className='navbtn'; checkBtn.textContent='Comprobar orden';
+  const resetBtn = document.createElement('button'); resetBtn.className='navbtn alt'; resetBtn.textContent='Reiniciar';
+  const scoreSpan = document.createElement('span'); scoreSpan.className='score';
+  bar.append(checkBtn, resetBtn, scoreSpan); card.appendChild(bar);
+  area.appendChild(card);
+
+  let draggedPiece = null;
+  function makePiece(txt, origIdx){
+    const el = document.createElement('div'); el.className='piece'; el.draggable=true; el.dataset.orig=origIdx;
+    setRich(el, txt);
+    el.addEventListener('dragstart', ()=>{ draggedPiece=el; setTimeout(()=>el.style.opacity='.35',0); });
+    el.addEventListener('dragend', ()=>{ el.style.opacity='1'; });
+    return el;
+  }
+  function fill(){ line.innerHTML=''; shuffle(rec.piezas.map((t,i)=>({t,i}))).forEach(({t,i})=> line.appendChild(makePiece(t,i))); }
+  fill();
+  line.addEventListener('dragover', e=>{
+    e.preventDefault(); line.classList.add('over');
+    if(!draggedPiece) return;
+    const after = [...line.querySelectorAll('.piece')].reduce((closest,child)=>{
+      if(child===draggedPiece) return closest;
+      const box2 = child.getBoundingClientRect();
+      const offset = e.clientX - box2.left - box2.width/2;
+      if(offset<0 && offset>closest.offset) return {offset, element:child};
+      return closest;
+    }, {offset:-Infinity, element:null}).element;
+    if(after==null) line.appendChild(draggedPiece); else line.insertBefore(draggedPiece, after);
+  });
+  line.addEventListener('dragleave', ()=> line.classList.remove('over'));
+  line.addEventListener('drop', e=>{ e.preventDefault(); line.classList.remove('over'); });
+
+  checkBtn.onclick = ()=>{
+    let ok=0;
+    [...line.children].forEach((piece,idx)=>{
+      const correct = Number(piece.dataset.orig)===idx;
+      piece.classList.remove('ok','bad'); piece.classList.add(correct?'ok':'bad');
+      if(correct) ok++;
+    });
+    scoreSpan.textContent = `${ok} / ${rec.piezas.length} en su sitio`;
+    if(ok===rec.piezas.length){ markDone('reconstrucciones', currentCase); card.classList.add('done'); }
+  };
+  resetBtn.onclick = ()=>{ fill(); scoreSpan.textContent=''; };
+  if(done) scoreSpan.textContent = `${rec.piezas.length} / ${rec.piezas.length} en su sitio (completado)`;
+}
+
+/* ================= MODAL DE FINALIZACIÓN + CERTIFICADO ================= */
+function openCompletionModal(){
+  document.getElementById('modalTitulo').textContent = `¡Sala ${state.salaActual+1} superada!`;
+  const esUltima = state.salaActual >= SALAS.length-1;
+  document.getElementById('modalTexto').textContent = esUltima
+    ? `Has resuelto los 40 casos de las 5 salas de la AVF. Tu rango final: ${RANGOS[SALAS.length-1]}. La agencia entera está orgullosa de tu trabajo.`
+    : `Has resuelto los 40 casos de esta sala. Tu rango: ${RANGOS[state.salaActual]}. Cuando quieras, puedes abrir la siguiente sala con casos completamente nuevos.`;
+  document.getElementById('btnNuevaSala').style.display = esUltima ? 'none' : 'inline-block';
+  document.getElementById('completeModal').classList.add('active');
+}
+function closeCompletionModal(){ document.getElementById('completeModal').classList.remove('active'); }
+
+document.getElementById('btnNuevaSala').addEventListener('click', ()=>{
+  if(state.salaActual < SALAS.length-1){
+    state.salaActual++;
+    saveState();
+  }
+  salaJustCompleted = false;
+  closeCompletionModal();
+  goMenu();
+});
+document.getElementById('btnCertificado').addEventListener('click', ()=>{ descargarCertificado(); });
+
+/* ---- generador de PDF minimalista, sin librerías externas ---- */
+function pdfEscape(s){ return s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)'); }
+function toLatin1Bytes(s){
+  let out = '';
+  for(const ch of s){ const c = ch.codePointAt(0); out += String.fromCharCode(c<=255?c:63); }
+  return out;
+}
+function buildCertificatePDF({sala, rango, fecha, codigo}){
+  const W=842, H=595;
+  let content = 'q\n0 0.231 0.361 RG\n3 w\n15 15 812 565 re S\n0.957 0.773 0.259 RG\n1.2 w\n22 22 798 551 re S\nQ\n';
+  function line(text, x, y, size, font){
+    const bytes = pdfEscape(toLatin1Bytes(text));
+    content += `BT /${font} ${size} Tf ${x} ${y} Td (${bytes}) Tj ET\n`;
+  }
+  line('AGENCIA DE VERIFICACION DE FUENTES', 60, 500, 14, 'F2');
+  line('Certificado oficial', 60, 478, 11, 'F2');
+  line('Licencia de ' + rango, 60, 400, 30, 'F1');
+  line('Se acredita la superacion de la Sala ' + sala + ' de 5 de la AVF,', 60, 350, 13, 'F2');
+  line('con los 40 expedientes de citacion y referenciacion en APA 7a edicion resueltos.', 60, 330, 13, 'F2');
+  line('Fecha: ' + fecha, 60, 260, 11, 'F2');
+  line('Codigo de verificacion: ' + codigo, 60, 242, 11, 'F2');
+  line('Practica en casa - Tema 4 - Tecnicas y estrategias de comunicacion escrita en espanol', 60, 160, 9, 'F2');
+  line('(c) Dra. Blanca Hernandez Pardo - Documento generado automaticamente, sin validez academica oficial.', 60, 145, 8, 'F2');
+
+  const objs = [];
+  objs.push(`<< /Type /Catalog /Pages 2 0 R >>`);
+  objs.push(`<< /Type /Pages /Kids [3 0 R] /Count 1 >>`);
+  objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>`);
+  objs.push(`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>`);
+  objs.push(`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`);
+  objs.push(`<< /Length ${content.length} >>\nstream\n${content}endstream`);
+
+  let pdf = '%PDF-1.4\n%' + String.fromCharCode(0xE2,0xE3,0xCF,0xD3) + '\n';
+  const offsets = [0];
+  objs.forEach((body,i)=>{ offsets.push(pdf.length); pdf += `${i+1} 0 obj\n${body}\nendobj\n`; });
+  const xrefStart = pdf.length;
+  let xref = `xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
+  for(let i=1;i<=objs.length;i++){ xref += String(offsets[i]).padStart(10,'0') + ' 00000 n \n'; }
+  pdf += xref;
+  pdf += `trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+  return pdf;
+}
+function pdfStringToBlob(pdfStr){
+  const bytes = new Uint8Array(pdfStr.length);
+  for(let i=0;i<pdfStr.length;i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+  return new Blob([bytes], {type:'application/pdf'});
+}
+function descargarCertificado(){
+  const sala = state.salaActual+1;
+  const rango = RANGOS[state.salaActual];
+  const fecha = new Date().toLocaleDateString('es-ES', {year:'numeric', month:'long', day:'numeric'});
+  const codigo = 'AVF-' + sala + '-' + Math.random().toString(36).slice(2,8).toUpperCase();
+  const pdfStr = buildCertificatePDF({sala, rango, fecha, codigo});
+  const blob = pdfStringToBlob(pdfStr);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `Certificado_AVF_Sala${sala}.pdf`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=> URL.revokeObjectURL(url), 4000);
+}
+
+/* ================= EVENTOS GLOBALES ================= */
+document.getElementById('btnEntrar').addEventListener('click', goMenu);
+document.getElementById('btnBrandHome').addEventListener('click', goMenu);
+document.getElementById('btnBackMenu').addEventListener('click', goMenu);
+
+/* ================= INIT ================= */
+salaJustCompleted = countDoneSala() === totalSala();
+updateProgressUI();
+</script>
+</body>
+</html>
